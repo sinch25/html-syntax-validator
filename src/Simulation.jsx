@@ -17,8 +17,12 @@ function displayLexemes(source) {
       const endingStart = token.endOffset - (token.selfClosing ? 2 : 1);
       rows.push({ lexeme: source.slice(endingStart, token.endOffset), type: 'TAG_END', offset: endingStart, endOffset: token.endOffset, parserToken: token });
     } else {
-      const types = { close: 'CLOSING_TAG', text: token.value.trim() ? 'TEXT' : 'WHITESPACE', comment: 'COMMENT', doctype: 'DOCTYPE' };
-      rows.push({ lexeme: source.slice(token.offset, token.endOffset), type: types[token.type], offset: token.offset, endOffset: token.endOffset, parserToken: token });
+      let type;
+      if (token.type === 'close') type = 'CLOSING_TAG';
+      else if (token.type === 'comment') type = 'COMMENT';
+      else if (token.type === 'doctype') type = 'DOCTYPE';
+      else type = token.value?.trim() ? 'TEXT' : 'WHITESPACE';
+      rows.push({ lexeme: source.slice(token.offset, token.endOffset), type, offset: token.offset, endOffset: token.endOffset, parserToken: token });
     }
   }
   return rows;
