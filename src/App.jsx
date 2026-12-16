@@ -17,6 +17,7 @@ import {
 import { validateHTML } from "./parser.js";
 import DerivationTree from "./DerivationTree.jsx";
 import Simulation from "./Simulation.jsx";
+import PdaPage from "./PdaPage.jsx";
 
 const samples = {
   "Basic page":
@@ -437,7 +438,9 @@ function Results({
 }
 
 export default function App() {
+  const [activePage, setActivePage] = useState("workspace");
   const [code, setCode] = useState(samples["Basic page"]);
+  const [submittedSource, setSubmittedSource] = useState("");
   const [result, setResult] = useState({
     valid: false,
     errors: [],
@@ -450,6 +453,7 @@ export default function App() {
   const [treeKey, setTreeKey] = useState(0);
   const lineCount = useMemo(() => code.split("\n").length, [code]);
   const runValidation = () => {
+    setSubmittedSource(code);
     const next = validateHTML(code);
     setResult(next);
     setHasRun(true);
@@ -492,8 +496,25 @@ export default function App() {
     }
   };
   const errorLine = hasRun && !result.valid ? result.errors[0]?.line : null;
+  const navigateTo = (page) => {
+    setActivePage(page);
+    window.history.pushState(null, "", page === "pda" ? "#pda-machine" : "#workspace");
+  };
+  useEffect(() => {
+    const syncPage = () => setActivePage(window.location.hash === "#pda-machine" ? "pda" : "workspace");
+    window.addEventListener("popstate", syncPage);
+    syncPage();
+    return () => window.removeEventListener("popstate", syncPage);
+  }, []);
   return (
     <div className="app-shell">
+      <header className="topbar app-topbar">
+        <a className="brand" href="#workspace" onClick={(event) => { event.preventDefault(); navigateTo("workspace"); }} aria-label="Return to workspace"><div className="brand-mark"><Code2 size={18} /></div><div className="brand-copy"><span className="brand-name">syntax<span>lab</span></span><span className="brand-context">THEORY OF COMPUTATION</span></div></a>
+        <nav className="app-page-nav" aria-label="Application pages"><button className={activePage === "workspace" ? "page-nav-active" : ""} onClick={() => navigateTo("workspace")}>HTML workspace</button><button className={activePage === "pda" ? "page-nav-active" : ""} onClick={() => navigateTo("pda")}>PDA state machine</button></nav>
+      </header>
+      {activePage === "pda" ? (
+        <PdaPage source={submittedSource} validation={result} hasRun={hasRun} onBack={() => navigateTo("workspace")} />
+      ) : (
       <main id="top" className="main-content">
         <div className="page-heading">
           <div>
@@ -617,6 +638,7 @@ export default function App() {
           </span>
         </footer>
       </main>
+      )}
     </div>
   );
 }
